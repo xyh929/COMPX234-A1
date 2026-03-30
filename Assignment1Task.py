@@ -19,6 +19,9 @@ class Assignment1:
         self.print_list = printList()  # Create an empty list of print requests
         self.mThreads = []             # list for machine threads
         self.pThreads = []             # list for printer threads
+        self.mutex = threading.Lock()
+        self.empty = threading.Semaphore(5)
+        self.full = threading.Semaphore(0)
 
     def startSimulation(self):
         # Create Machine and Printer threads
@@ -62,7 +65,11 @@ class Assignment1:
                 self.printerSleep()
                 # Grab the request at the head of the queue and print it
                 # Write code here
+                self.outer.full.acquire()
+                self.outer.mutex.acquire()
                 self.printDox(self.printerID)
+                self.outer.mutex.release()
+                self.outer.empty.release()
 
         def printerSleep(self):
             sleepSeconds = random.randint(1, self.outer.MAX_PRINTER_SLEEP)
@@ -96,5 +103,9 @@ class Assignment1:
             print(f"Machine {id} Sent a print request")
             # Build a print document
             doc = printDoc(f"My name is machine {id}", id)
+            self.outer.empty.acquire()
+            self.outer.mutex.acquire()
             # Insert it in the print queue
             self.outer.print_list.queueInsert(doc)
+            self.outer.mutex.release()
+            self.outer.full.release()
